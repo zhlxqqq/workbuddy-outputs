@@ -1,0 +1,27 @@
+# WorkBuddy / 系统
+.workbuddy/
+*.log
+.DS_Store
+Thumbs.db
+
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# 密钥与凭据（严禁提交）
+.env
+*.pem
+*.key
+git-credentials
+.tokens/
+
+# 大体积产物（按需调整）
+*.mp4
+*.mov
+*.zip
+*.rar
+*.7z
