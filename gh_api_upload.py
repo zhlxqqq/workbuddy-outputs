@@ -18,6 +18,7 @@ PAT 配置（二选一，优先环境变量）:
 import os
 import sys
 import json
+import time
 import base64
 import fnmatch
 import urllib.request
@@ -66,14 +67,21 @@ def api(method, path, data=None, token=None, raw=False):
     body = json.dumps(data).encode("utf-8") if data is not None else None
     if body:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(API + path, data=body, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=40) as r:
-            text = r.read().decode("utf-8", "replace")
-            return text if raw else (json.loads(text) if text else None)
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")
-        raise RuntimeError(f"GitHub API {method} {path} -> HTTP {e.code}: {detail[:400]}") from e
+    last_err = None
+    for attempt in range(1, 6):  # 代理偶发 502，重试 5 次
+        req = urllib.request.Request(API + path, data=body, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                text = r.read().decode("utf-8", "replace")
+                return text if raw else (json.loads(text) if text else None)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")
+            raise RuntimeError(f"GitHub API {method} {path} -> HTTP {e.code}: {detail[:400]}") from e
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            last_err = e
+            if attempt < 5:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"GitHub API {method} {path} 网络失败（重试5次）: {last_err}")
 
 
 def ensure_repo():
